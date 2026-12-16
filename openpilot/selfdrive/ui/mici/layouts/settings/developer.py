@@ -5,6 +5,7 @@ from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigToggle, Big
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigInputDialog, BigConfirmationCircleButton
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.selfdrive.ui.layouts.settings.common import restart_needed_callback
+from openpilot.selfdrive.ui.mici.layouts.settings.mdx import MdxControls, is_mdx
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.widgets.ssh_key import SshKeyFetcher
 
@@ -83,6 +84,9 @@ class DeveloperLayoutMici(NavScroller):
                                         toggle_callback=self._on_alpha_long_enabled,
                                         description="Use alpha openpilot longitudinal control instead of stock ACC. This may disable Automatic Emergency " +
                                                     "Braking (AEB).")
+    self._mdx_controls = BigButton("MDX controls", "speed and steering")
+    self._mdx_controls.set_visible(False)
+    self._mdx_controls.set_click_callback(lambda: gui_app.push_widget(MdxControls()))
     self._navigation_toggle = BigParamControl("navigation (alpha)", "NavigationEnabled",
                                               description="Turn-by-turn navigation with a route map. Set a destination from comma connect.")
     self._debug_mode_toggle = BigParamControl("ui debug mode", "ShowDebugInfo",
@@ -97,6 +101,7 @@ class DeveloperLayoutMici(NavScroller):
       self._long_maneuver_toggle,
       self._lat_maneuver_toggle,
       self._alpha_long_toggle,
+      self._mdx_controls,
       self._debug_mode_toggle,
       self._navigation_toggle,
     ])
@@ -147,13 +152,14 @@ class DeveloperLayoutMici(NavScroller):
     ui_state.update_params()
 
     # CP gating
+    self._mdx_controls.set_visible(is_mdx(ui_state.CP) and ui_state.CP.alphaLongitudinalAvailable and not ui_state.is_release)
     if ui_state.CP is not None:
       alpha_avail = ui_state.CP.alphaLongitudinalAvailable
       if not alpha_avail or ui_state.is_release:
         self._alpha_long_toggle.set_visible(False)
         ui_state.params.remove("AlphaLongitudinalEnabled")
       else:
-        self._alpha_long_toggle.set_visible(True)
+        self._alpha_long_toggle.set_visible(not is_mdx(ui_state.CP))
 
       long_man_enabled = ui_state.has_longitudinal_control and ui_state.is_offroad()
       self._long_maneuver_toggle.set_enabled(long_man_enabled)
@@ -192,6 +198,9 @@ class DeveloperLayoutMici(NavScroller):
 
   def _on_alpha_long_enabled(self, state: bool):
     def do_toggle(_state: bool):
+      if is_mdx(ui_state.CP):
+        self._update_toggles()
+        return
       ui_state.params.put_bool("AlphaLongitudinalEnabled", _state, block=True)
       restart_needed_callback()
       self._update_toggles()
