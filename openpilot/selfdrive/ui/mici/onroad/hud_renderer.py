@@ -1,4 +1,5 @@
 import math
+import time
 import numpy as np
 import raylib_nb as rl
 from dataclasses import dataclass
@@ -7,6 +8,7 @@ from openpilot.selfdrive.ui.mici.onroad import DIMMED_ICON_ALPHA, glow_highlight
 from openpilot.selfdrive.ui.mici.onroad.confidence_ball import SHADOW_OFFSET, SHADOW_SIGMA
 from openpilot.selfdrive.ui.mici.onroad.status import StatusFade, lerp_color
 from openpilot.selfdrive.ui.mici.onroad.torque_bar import TorqueBar
+from openpilot.selfdrive.ui.mici.steering_feedback import steering_unconfirmed
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus, ChestnutState
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.multilang import tr
@@ -100,6 +102,7 @@ class HudRenderer(Widget):
 
     self._can_draw_top_icons = True
     self._show_wheel_critical = False
+    self._steering_unconfirmed = False
 
     self._font_bold: rl.Font = gui_app.font(FontWeight.BOLD)
     self._font_medium: rl.Font = gui_app.font(FontWeight.MEDIUM)
@@ -141,6 +144,11 @@ class HudRenderer(Widget):
   def _update_state(self) -> None:
     """Update HUD state based on car state and controls state."""
     sm = ui_state.sm
+    services = ['carState', 'carControl', 'selfdriveState']
+    self._steering_unconfirmed = steering_unconfirmed(
+      ui_state.CP.carFingerprint if ui_state.CP else '', sm['selfdriveState'].enabled, sm['carControl'].latActive,
+      sm.all_alive(services) and sm.all_valid(services) and sm['carState'].canValid,
+      sm['carState'].steerControlActive, sm['carState'].steerStatusMonoTime, sm.logMonoTime['carControl'], time.monotonic_ns())
     personality = str(sm['selfdriveState'].personality) if ui_state.received_since_started("selfdriveState") else ''
     if self._personality and personality != self._personality:
       self._set_speed_changed_time = rl.get_time()
@@ -177,7 +185,10 @@ class HudRenderer(Widget):
   def _render(self, rect: rl.Rectangle) -> None:
     """Render HUD elements to the screen."""
 
-    self._torque_bar.render(rect)
+    if self._steering_unconfirmed:
+      self._torque_bar.reset_torque()
+    else:
+      self._torque_bar.render(rect)
 
     if self.is_cruise_set:
       self._draw_set_speed(rect)
@@ -217,7 +228,7 @@ class HudRenderer(Widget):
     engaged = self._status.weight(UIStatus.ENGAGED)
     critical = self._wheel_critical_filter.update(self._show_wheel_critical) * engaged
     status_color = self._status.color({UIStatus.ENGAGED: WHEEL_GREEN, UIStatus.OVERRIDE: WHEEL_WHITE, UIStatus.DISENGAGED: WHEEL_WHITE})
-    wheel_color = lerp_color(status_color, WHEEL_ORANGE, critical)
+    wheel_color = WHEEL_ORANGE if self._steering_unconfirmed else lerp_color(status_color, WHEEL_ORANGE, critical)
     wheel_txt = self._txt_wheel
 
     # pos
@@ -230,6 +241,12 @@ class HudRenderer(Widget):
     rl.draw_texture_pro(wheel_txt, rl.Rectangle(0, 0, wheel_txt.width, wheel_txt.height),
                         rl.Rectangle(pos_x, pos_y, wheel_txt.width, wheel_txt.height),
                         rl.Vector2(wheel_txt.width / 2, wheel_txt.height / 2), rotation, rl.Color(wheel_color.r, wheel_color.g, wheel_color.b, int(alpha)))
+    if self._steering_unconfirmed:
+      # This indication stays in the wheel slot even when the alert area is busy.
+      start, end = rl.Vector2(pos_x - 20, pos_y + 20), rl.Vector2(pos_x + 20, pos_y - 20)
+      rl.draw_line_ex(start, end, 9., rl.BLACK)
+      rl.draw_line_ex(start, end, 5., WHEEL_ORANGE)
+      return
     rl.draw_texture_pro(self._txt_wheel_highlight, rl.Rectangle(0, 0, wheel_txt.width, wheel_txt.height),
                         rl.Rectangle(pos_x, pos_y, wheel_txt.width, wheel_txt.height),
                         rl.Vector2(wheel_txt.width / 2, wheel_txt.height / 2), rotation, rl.Color(255, 255, 255, int(alpha * engaged)))
