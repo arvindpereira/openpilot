@@ -11,6 +11,7 @@ from openpilot.common.params import Params
 from openpilot.selfdrive.ui.mici.layouts.settings.developer import DeveloperLayoutMici
 from openpilot.selfdrive.ui.mici.layouts.settings.mdx import ALPHA, MdxControls, MdxReview, can_change, gui_app, ui_state
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog, BigDialog
+from openpilot.system.ui.lib.application import MousePos
 
 
 def mdx_params(alpha=False):
@@ -41,7 +42,7 @@ class TestMdxControls(unittest.TestCase):
     self.assertTrue(can_change())
 
   def propose(self, row):
-    self.page._rows[row]._handle_mouse_release(None)
+    self.page._rows[row]._handle_mouse_release(MousePos(0, 0))
     review = self.push.call_args.args[0]
     self.assertIsInstance(review, MdxReview)
     review._scroller._items[-1]._click_callback()
@@ -70,10 +71,17 @@ class TestMdxControls(unittest.TestCase):
           self.assertFalse(self.params.get_bool("OnroadCycleRequested"))
 
   def test_cancel(self):
-    self.page._rows[2]._handle_mouse_release(None)
+    self.page._rows[2]._handle_mouse_release(MousePos(0, 0))
     self.assertIsInstance(self.push.call_args.args[0], MdxReview)
     self.assertFalse(self.params.get_bool(ALPHA))
     self.assertFalse(any(w._checked for w in self.page._rows))
+
+  def test_missing_car_params(self):
+    with patch.object(ui_state, "CP", None):
+      self.assertFalse(can_change())
+      self.page.show_event()
+      self.assertEqual(self.page._last.value, "unknown")
+      self.assertFalse(self.page._editable)
 
   def test_lockouts(self):
     for obj, field in [(ui_state, "ignition"), (ui_state, "started"), (ui_state, "is_release"),
@@ -90,7 +98,7 @@ class TestMdxControls(unittest.TestCase):
   def test_stale_review(self):
     for reason in ("ignition", "vehicle", "release", "offroad"):
       with self.subTest(reason=reason):
-        self.page._rows[0]._handle_mouse_release(None)
+        self.page._rows[0]._handle_mouse_release(MousePos(0, 0))
         review = self.push.call_args.args[0]
         self.assertIsInstance(review, MdxReview)
         review._scroller._items[-1]._click_callback()

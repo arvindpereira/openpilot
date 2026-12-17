@@ -27,7 +27,9 @@ def can_change() -> bool:
   cp = ui_state.CP
   sm = ui_state.sm
   services = ["pandaStates", "deviceState"]
-  return (is_mdx(cp) and cp.alphaLongitudinalAvailable and bool(cp.flags & HondaFlags.BOSCH)
+  if cp is None or not is_mdx(cp):
+    return False
+  return (cp.alphaLongitudinalAvailable and bool(cp.flags & HondaFlags.BOSCH)
           and not (cp.flags & (HondaFlags.BOSCH_RADARLESS | HondaFlags.BOSCH_CANFD))
           and sm.all_alive(services) and sm.all_valid(services) and not sm["deviceState"].started
           and len(sm["pandaStates"]) > 0 and all(p.pandaType != log.PandaState.PandaType.unknown
@@ -86,7 +88,7 @@ class MdxControls(NavScroller):
       row.set_checked(self._selected)
       row.set_value(alpha if self._selected else factory)
     cp = ui_state.CP
-    last = cp.openpilotLongitudinalControl if is_mdx(cp) else None
+    last = cp.openpilotLongitudinalControl if cp is not None and is_mdx(cp) else None
     self._last.set_value("unknown" if last is None else ("openpilot" if last else "Acura ACC"))
     self._summary.set_text("next start" if last != self._selected else "MDX controls")
     self._summary.set_value("swipe for linked settings" if self._editable else "locked • ignition must be off")

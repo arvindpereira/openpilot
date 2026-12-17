@@ -152,19 +152,21 @@ class DeveloperLayoutMici(NavScroller):
     ui_state.update_params()
 
     # CP gating
-    self._mdx_controls.set_visible(is_mdx(ui_state.CP) and ui_state.CP.alphaLongitudinalAvailable and not ui_state.is_release)
-    if ui_state.CP is not None:
-      alpha_avail = ui_state.CP.alphaLongitudinalAvailable
+    cp = ui_state.CP
+    if cp is not None:
+      alpha_avail = cp.alphaLongitudinalAvailable
+      self._mdx_controls.set_visible(is_mdx(cp) and alpha_avail and not ui_state.is_release)
       if not alpha_avail or ui_state.is_release:
         self._alpha_long_toggle.set_visible(False)
         ui_state.params.remove("AlphaLongitudinalEnabled")
       else:
-        self._alpha_long_toggle.set_visible(not is_mdx(ui_state.CP))
+        self._alpha_long_toggle.set_visible(not is_mdx(cp))
 
       long_man_enabled = ui_state.has_longitudinal_control and ui_state.is_offroad()
       self._long_maneuver_toggle.set_enabled(long_man_enabled)
       self._lat_maneuver_toggle.set_enabled(ui_state.is_offroad())
     else:
+      self._mdx_controls.set_visible(False)
       self._long_maneuver_toggle.set_enabled(False)
       self._lat_maneuver_toggle.set_enabled(False)
       self._alpha_long_toggle.set_visible(False)
