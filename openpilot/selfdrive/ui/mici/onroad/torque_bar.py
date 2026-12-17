@@ -159,6 +159,11 @@ class TorqueBar(Widget):
   def set_hidden(self, hidden: bool):
     self._hidden = hidden
 
+  def reset_torque(self):
+    # Start with a new sample after feedback loss instead of animating from stale torque.
+    self._torque_filter.initialized = False
+    self._torque_line_alpha_filter.x = 0.
+
   def _update_state(self):
     # torque line
     if ui_state.sm['controlsState'].lateralControlState.which() in ('angleState', 'curvatureState'):
