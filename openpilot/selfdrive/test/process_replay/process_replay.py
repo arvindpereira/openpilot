@@ -451,7 +451,7 @@ CONFIGS = [
   ),
   ProcessConfig(
     proc_name="controlsd",
-    pubs=["vehicleParameters", "lateralTorqueParameters", "modelV2", "selfdriveState",
+    pubs=["lateralDelay", "vehicleParameters", "lateralTorqueParameters", "modelV2", "selfdriveState",
           "extrinsicsCalibration", "deviceMotion", "longitudinalPlan", "carState", "carOutput",
           "driverMonitoringState", "onroadEvents", "driverAssistance"],
     subs=["carControl", "controlsState"],
