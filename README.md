@@ -1,3 +1,16 @@
+> [!WARNING]
+> **MDX 1.0 development branch · bench testing only.** This source targets comma four on AGNOS 20.8.
+> It has passed offline checks. Vehicle steering response remains unverified, and replay found positive acceleration requests where the prior version held zero.
+> [Alpha longitudinal disables Acura CMBS, including AEB and FCW](docs/CARS.md#footnotes).
+>
+> On an eligible, identified Acura MDX, **Settings → Developer → MDX controls** reviews four linked settings.
+> Factory ACC uses the radar-side path. Alpha longitudinal uses openpilot speed control and direct powertrain steering.
+> Changes require ignition off and take effect on the next start. The previous preference is preserved.
+>
+> This branch builds from source. The [unmodified v1.0 base](https://github.com/arvindpereira/openpilot/tree/upstream-v1.0)
+> and [pinned opendbc fork](https://github.com/arvindpereira/opendbc/tree/ce28e9e0622c6860c9403d03ce4bfd37088afa67)
+> are available separately. The upstream quick start below installs upstream software.
+
 <div align="center" style="text-align: center;">
 
 <h1>openpilot</h1>
